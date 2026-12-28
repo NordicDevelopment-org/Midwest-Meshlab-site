@@ -42,7 +42,8 @@ index.html                  the whole homepage — HTML + inline <style> + inlin
 troubleshoot.html           guided Meshtastic troubleshooter (works without JS)
 404.html                    custom not-found page; names unwritten guides
 thanks.html                 landing page for Netlify Forms submissions
-netlify.toml                deploy config: build, security headers, CSP, redirects
+_headers                    security headers and CSP (Cloudflare Pages and Netlify both read it)
+netlify.toml                old Netlify config; Cloudflare Pages ignores it
 events.ics                  the calendar visitors subscribe to (keep in sync with EVENTS)
 robots.txt
 .well-known/security.txt    security contact, RFC 9116 (watch the Expires date)
@@ -57,9 +58,9 @@ ADMIN.md                    the operator's full manual — the authoritative how
 CLAUDE.md                   this file
 ```
 
-There is deliberately **no `_headers` file**. Netlify reads both `_headers` and
-`netlify.toml`, and two overlapping header sources drift apart — `netlify.toml` is the single
-source of truth. Do not reintroduce `_headers`.
+Headers live only in **`_headers`**. Cloudflare Pages (the live host) ignores `netlify.toml`,
+and Netlify reads `_headers` too, so keeping them in one file means one source of truth. Do not
+add `[[headers]]` back to `netlify.toml`.
 
 `media/` (for `og-card.png`, build photos, Instagram thumbnails) is referenced by the code
 but not yet committed; create it when adding images.
@@ -174,7 +175,7 @@ redefine it in a page's own `<style>`.
   the variables, not individual rules. The palette is duplicated in the `index.html` `<style>`
   block and in `assets/page.css`; if you change brand colors, update both.
 - **No new runtime dependencies / no third-party trackers.** Deliberate. Anything new must be
-  added to the CSP in `netlify.toml` or the browser blocks it.
+  added to the CSP in `_headers` or the browser blocks it.
 - **Accessibility / motion:** the JS respects `prefers-reduced-motion` (`reduce`); preserve
   that when touching animations (background canvas, count-up chips, ticker).
 
@@ -183,16 +184,16 @@ redefine it in a page's own `<style>`.
 - **`events.ics` ↔ `EVENTS`.** Both currently ship **empty**. When events are added, update
   both; the ICS uses **UTC** times with 1-day and 1-hour `VALARM` reminders. The calendar
   buttons disable themselves while `EVENTS` is empty.
-- **`netlify.toml` CSP ↔ external origins used in code.** Adding a script, font, API, iframe
+- **`_headers` CSP ↔ external origins used in code.** Adding a script, font, API, iframe
   or form endpoint means adding its origin to the right directive. Current allowlist: Google
   Fonts (`fonts.googleapis.com`, `fonts.gstatic.com`), Open-Meteo (`api.open-meteo.com`),
   YouTube embeds (`www.youtube-nocookie.com`), giscus (`giscus.app`). Both forms are Netlify
   Forms and post same-origin, so `form-action` is just `'self'`. The CSP uses
   `'unsafe-inline'` **because** CSS/JS are inline in one file — the documented trade-off
   (ADMIN.md §10 covers going strict).
-- **`netlify.toml` must keep `skip_processing = false`.** Netlify detects forms during
-  postprocessing; skipping it means the contact and subscribe forms silently never register.
-  Individual transforms are disabled instead, so markup is still left alone.
+- **Forms have no working backend on Cloudflare Pages.** They were built for Netlify Forms,
+  which only works when Netlify serves the site. Don't claim they work until a backend is chosen
+  and tested (ADMIN.md section 5).
 - **Unwritten pages ↔ `404.html` `PLANNED` map ↔ `wip:true`.** All three describe the same
   set. Publishing a page means clearing it from all three.
 - **`.well-known/security.txt` `Expires`** must stay within ~1 year; bump before it lapses.
@@ -232,10 +233,11 @@ node tools/build-map.js
 
 ## Deploying
 
-**Netlify**, connected to this repo. Build command: *none*. Publish directory: `.` (repo root
-= site root); both are declared in `netlify.toml`. **Every push to `main` redeploys
-automatically.** Pull requests get their own deploy preview — a good place to confirm Netlify
-Forms actually registered.
+**Cloudflare Pages**, project `midwest-meshlab-site`, connected to this repo. Build command:
+*none*. Output directory: repo root. **Every push to `main` goes live.** Each branch and pull
+request gets its own preview on `*.midwest-meshlab-site.pages.dev` (marked `noindex` in
+`_headers`). A Netlify site is also still connected and builds pull requests; it is not the live
+host.
 
 ## Git workflow
 
@@ -250,7 +252,7 @@ Forms actually registered.
 - Adding a manual/build/note page → copy a template in the matching folder, add it to the
   array, clear it from `404.html`.
 - Styling a sub-page → `assets/page.css`.
-- Security headers / CSP / redirects / build settings → `netlify.toml`.
+- Security headers / CSP → `_headers`. Domain redirects → Cloudflare dashboard.
 - The map's geometry → `tools/build-map.js`, never the path in `index.html`.
 - Anything operational not covered here → **`ADMIN.md`** is the authoritative manual.
 
