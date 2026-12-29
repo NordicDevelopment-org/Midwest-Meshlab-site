@@ -17,7 +17,8 @@ Supporting files (deploy as-is):
 ```
 index.html                  the site
 404.html                    custom not-found page
-netlify.toml                deploy config: headers, CSP, redirects (single source of truth)
+_headers                    security headers and CSP (single source of truth)
+netlify.toml                old Netlify config; Cloudflare Pages ignores it
 events.ics                  the calendar people subscribe to (keep in sync with EVENTS)
 robots.txt
 .well-known/security.txt    researcher contact (RFC 9116)
@@ -156,7 +157,12 @@ with invented nodes — that was the whole problem with the original build.
 
 ---
 
-## 5) Forms and contact (Netlify Forms)
+## 5) Forms and contact
+
+> **Status: the forms need a new backend.** They were built for Netlify Forms, which only works when
+> Netlify serves the site. The live site is on Cloudflare Pages, which does not accept form posts on
+> its own, so submissions from midwestmeshlab.net most likely fail. Options are being weighed; until
+> one is picked and tested, don't rely on these forms. The notes below describe the Netlify setup.
 
 **There is no mail server, and no published email address.** A live DNS check showed
 `midwestmeshlab.net` has **no MX records** — mail to `contact@midwestmeshlab.net` bounced. Rather than
@@ -205,49 +211,50 @@ Free, no database, you moderate from GitHub:
 3. Go to <https://giscus.app>, enter the repo, pick a category, and copy the generated
    `repo`, `repoId`, `category`, `categoryId`.
 4. Paste them into `CONFIG.giscus`. The "Load discussion" button on the site now loads the thread.
-   (giscus is loaded **only on click**, and its origin is already allow-listed in `netlify.toml`.)
+   (giscus is loaded **only on click**, and its origin is already allow-listed in `_headers`.)
 
 ---
 
-## 8) Deploying (GitHub + Netlify)
+## 8) Deploying (GitHub + Cloudflare Pages)
 
 The repo root **is** the web root. There's no build step and no framework.
 
-**Connect it (deploys on every push)**
-1. Push to GitHub.
-2. Netlify → **Add new site → Import an existing project** → pick the repo.
-3. Build command: **leave empty**. Publish directory: **`.`** — both are already declared in
-   `netlify.toml`, so you can just accept what it detects.
-4. **Domains → Add a custom domain** → `midwestmeshlab.net`, and point DNS at Netlify. HTTPS is
-   provisioned automatically (Let's Encrypt).
-5. From then on: edit `index.html`, commit, push → live in well under a minute.
+The live site is the Cloudflare Pages project **`midwest-meshlab-site`**, connected to this repo.
+Build command: **none**. Output directory: **repo root**. Every push to `main` goes live; every other
+branch gets a preview URL on `*.midwest-meshlab-site.pages.dev`, which is the place to check a change
+first.
 
-**`netlify.toml` is the single source of truth** for headers, CSP and redirects. There is deliberately
-no `_headers` file — Netlify reads both, and two files that say overlapping things will drift apart.
-Edit the toml.
+**Headers and CSP live in `_headers`.** Cloudflare Pages ignores `netlify.toml`. Netlify reads
+`_headers` too, so one file covers both. Edit `_headers` only.
 
-Deploy previews come free: every pull request gets its own URL, which is a good place to check a
-change before it hits the live domain.
+**Redirects that change the host** (like `www` → bare domain) can't go in `_headers` or
+`_redirects` on Cloudflare Pages. Set them in the Cloudflare dashboard: the domain's **Rules →
+Redirect Rules**, `www.midwestmeshlab.net/*` → `https://midwestmeshlab.net/${1}`, 301.
+
+`netlify.toml` is left from an earlier Netlify setup. A Netlify site is still connected to the repo
+and builds pull requests, but it is not the live host. Pick one host and disconnect the other when
+the forms question (section 5) is settled.
 
 ## 9) Hardening checklist (10 minutes, once)
 
-- **HTTPS**: Netlify provisions certs automatically. Turn on **Force HTTPS** in Domain settings.
-- **HSTS** is already sent by `netlify.toml` (2 years, includeSubDomains, preload). Submit to
-  <https://hstspreload.org> only once you're sure every subdomain is HTTPS — preload is hard to undo.
-- **DNSSEC** at your registrar / DNS host.
-- **2FA** on your Netlify *and* GitHub accounts. For a static site the accounts are the real attack
+- **HTTPS**: in Cloudflare, SSL/TLS → **Always Use HTTPS** on.
+- **HSTS** is sent from `_headers` (1 year, includeSubDomains, no preload). Add `preload` and submit
+  to <https://hstspreload.org> only once you're sure every subdomain is HTTPS — preload is hard to undo.
+- **DNSSEC** in Cloudflare DNS.
+- **2FA** on your Cloudflare *and* GitHub accounts. For a static site the accounts are the real attack
   surface, not the HTML.
-- **Build settings**: keep "skip processing" on (already set) so Netlify doesn't rewrite your markup.
 - After deploy, scan at <https://securityheaders.com> and <https://developer.mozilla.org/en-US/observatory>
   (aim for A/A+), and check DevTools for zero CSP errors.
 - Re-check `/.well-known/security.txt` yearly — it has an `Expires` date and goes stale.
+
+---
 
 ## 10) Going fully strict later (optional)
 
 When you want the no-`unsafe-inline` CSP the security crowd loves:
 1. Move the `<style>` block to `styles.css` and the `<script>` block to `app.js`.
 2. Reference them with `<link rel="stylesheet" href="styles.css">` and `<script src="app.js" defer>`.
-3. In `netlify.toml`, change `script-src` to `'self' https://giscus.app` and `style-src` to
+3. In `_headers`, change `script-src` to `'self' https://giscus.app` and `style-src` to
    `'self' https://fonts.googleapis.com` (drop both `'unsafe-inline'`).
 4. Self-host the four fonts to also drop the Google origins. Then the only external calls are the weather
    API and (on click) YouTube/giscus.
@@ -265,7 +272,7 @@ two lists that should eventually be live: **map nodes** and the **community buil
 - Only ever ship the **publishable (anon) key** — never the service-role key. A key in `index.html` is
   world-readable, so treat it as public.
 - Turn on **Row Level Security** and add a read-only policy. Without RLS, an anon key is a data leak.
-- Add your project origin to `connect-src` in `netlify.toml`, or the browser will block the request:
+- Add your project origin to `connect-src` in `_headers`, or the browser will block the request:
   `connect-src 'self' https://api.open-meteo.com https://YOUR-PROJECT.supabase.co`
 
 **Table**

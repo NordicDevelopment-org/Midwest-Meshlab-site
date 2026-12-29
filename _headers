@@ -1,0 +1,53 @@
+# Response headers for midwestmeshlab.net.
+#
+# The live site is served by Cloudflare Pages, which reads this file and
+# ignores netlify.toml. Netlify reads this file too, so it is the one place
+# headers are set for either host. Don't add [[headers]] to netlify.toml.
+#
+# CSP note: CSS and JS are inline so index.html stays one editable file,
+# which needs 'unsafe-inline'. The site is static and loads no trackers.
+# To go strict, split CSS/JS into files (ADMIN.md section 10).
+#
+# Outside origins the CSP allows, one job each:
+#   fonts.googleapis.com, fonts.gstatic.com   Google Fonts
+#   api.open-meteo.com                        weather ticker (no key, no cookies)
+#   www.youtube-nocookie.com                  video, loads only on click
+#   giscus.app                                discussion board, loads only on click
+# Add an origin here before code uses it, or the browser blocks it.
+#
+# HSTS is one year without "preload". Preload is hard to undo; add it later,
+# once every subdomain is known to be HTTPS (ADMIN.md section 9).
+
+/*
+  Content-Security-Policy: default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; form-action 'self'; img-src 'self' data:; script-src 'self' 'unsafe-inline' https://giscus.app; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; connect-src 'self' https://api.open-meteo.com; frame-src https://www.youtube-nocookie.com https://giscus.app; upgrade-insecure-requests
+  Strict-Transport-Security: max-age=31536000; includeSubDomains
+  X-Content-Type-Options: nosniff
+  X-Frame-Options: DENY
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: geolocation=(), microphone=(), camera=(), payment=(), usb=(), magnetometer=(), accelerometer=(), gyroscope=(), browsing-topics=()
+  Cross-Origin-Opener-Policy: same-origin
+  Cross-Origin-Resource-Policy: same-origin
+  X-Permitted-Cross-Domain-Policies: none
+  X-DNS-Prefetch-Control: off
+
+# The calendar people subscribe to: right type, short cache so edits land.
+/events.ics
+  Content-Type: text/calendar; charset=utf-8
+  Cache-Control: public, max-age=900
+
+/assets/*
+  Cache-Control: public, max-age=86400
+
+# Rename a file in media/ when you change it, so old copies drop out of caches.
+/media/*
+  Cache-Control: public, max-age=604800
+
+/.well-known/security.txt
+  Content-Type: text/plain; charset=utf-8
+
+# Keep search engines on midwestmeshlab.net, not the Cloudflare preview copies.
+https://midwest-meshlab-site.pages.dev/*
+  X-Robots-Tag: noindex
+
+https://:version.midwest-meshlab-site.pages.dev/*
+  X-Robots-Tag: noindex
