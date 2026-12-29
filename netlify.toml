@@ -1,9 +1,9 @@
 # ============================================================
 # Netlify configuration for midwestmeshlab.net
 #
-# This file is the SINGLE SOURCE OF TRUTH for build settings, headers and
-# redirects. There is deliberately no `_headers` file: Netlify would read
-# both and the two would drift apart. Edit headers here only.
+# The live site is on Cloudflare Pages, which does not read this file.
+# It only matters if the site is ever served from Netlify again.
+# Headers are in `_headers`, which both hosts read.
 #
 # The site is static with no build step — the repo root IS the web root.
 # ============================================================
@@ -92,6 +92,10 @@
   for = "/.well-known/security.txt"
   [headers.values]
     Content-Type = "text/plain; charset=utf-8"
+# Headers live in the _headers file, not here. The live site runs on
+# Cloudflare Pages, which ignores this file; Netlify reads _headers too,
+# so one file covers both hosts.
+# ------------------------------------------------------------
 
 # ------------------------------------------------------------
 # Redirects

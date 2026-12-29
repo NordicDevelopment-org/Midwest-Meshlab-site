@@ -9,9 +9,9 @@ It's a **static site**: one self-contained `index.html` plus a few content pages
 Open `index.html` in a browser, or serve the folder with any static server.
 
 ## Deploy
-Connected to **Netlify**. No build step — the repo root is the web root. Every push to `main`
-redeploys automatically. All deploy config (headers, CSP, redirects) lives in `netlify.toml`,
-which is the single source of truth; there is deliberately no `_headers` file.
+Served by **Cloudflare Pages** (project `midwest-meshlab-site`). No build step — the repo root is
+the web root. Every push to `main` goes live. Security headers and the CSP are in `_headers`.
+`netlify.toml` is left over from an earlier Netlify setup; Cloudflare ignores it.
 
 ## Edit content
 Almost everything lives in plain arrays at the bottom of `index.html` (`MANUALS`, `BUILDS`,
@@ -23,7 +23,8 @@ index.html                 the site (HTML + CSS + JS in one file)
 troubleshoot.html          guided Meshtastic troubleshooter (works without JS)
 404.html                   custom not-found page (names unwritten guides)
 thanks.html                form submission landing page
-netlify.toml               deploy config: headers, CSP, redirects
+_headers                   security headers and CSP (read by Cloudflare Pages)
+netlify.toml               old Netlify config, not used by Cloudflare
 events.ics                 calendar people subscribe to
 robots.txt
 .well-known/security.txt   security contact (RFC 9116)
@@ -42,9 +43,9 @@ hand-edit the path in `index.html`.
 
 ## Forms
 There is no mail server: `midwestmeshlab.net` has no MX records, so the old
-`contact@midwestmeshlab.net` address bounced. Both forms post to **Netlify Forms** instead and land
-on `/thanks.html`. `netlify.toml` must keep `skip_processing = false` or Netlify never registers
-them.
+`contact@midwestmeshlab.net` address bounced. Both forms were built for **Netlify Forms** and post
+to `/thanks.html`. **Cloudflare Pages does not handle form posts**, so on the live site they need
+a new backend before they work. See ADMIN.md section 5.
 
 ## No invented content
 Lists that have no real data yet (community builds, Instagram tiles, events, mesh nodes) ship
